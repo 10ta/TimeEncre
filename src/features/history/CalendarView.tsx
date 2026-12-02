@@ -544,12 +544,30 @@ export function CalendarView({
     fn();
   };
 
-  // 拖动预览的时间标签放在预览开始的那天；开始不在可见范围时放在第一块
+  // 拖动预览的时间标签跟着正在拖的那条边：拖结束边时放在色块下方、结束所在的那天，
+  // 否则放在色块上方、开始所在的那天；那天不在可见范围时放在第一块
   const recPreview = drag?.kind === 'rec' ? drag.preview : null;
+  const labelBelow = drag?.kind === 'rec' && drag.mode === 'end';
   const labelDay = recPreview
-    ? (days.find((d) => recPreview.start >= d && recPreview.start < addDays(d, 1)) ??
+    ? ((labelBelow
+        ? days.find((d) => recPreview.end > d && recPreview.end <= addDays(d, 1))
+        : days.find((d) => recPreview.start >= d && recPreview.start < addDays(d, 1))) ??
       days.find((d) => recPreview.end > d && recPreview.start < addDays(d, 1)))
     : undefined;
+
+  // 正在拖动的边：整行画一条参考线，左侧时间轴上标出精确时刻，不用再拿眼睛对刻度
+  const edges: Array<{ t: number; isEnd: boolean }> = [];
+  if (drag?.kind === 'rec') {
+    if (drag.mode !== 'end') edges.push({ t: drag.preview.start, isEnd: false });
+    if (drag.mode !== 'start') edges.push({ t: drag.preview.end, isEnd: true });
+  } else if (drag?.kind === 'gap' && drag.preview.end > drag.preview.start) {
+    edges.push({ t: drag.preview.start, isEnd: false }, { t: drag.preview.end, isEnd: true });
+  }
+  const edgeMarks = edges.flatMap(({ t, isEnd }) => {
+    // 结束边正好落在午夜时算前一天的 24:00，画在底部
+    const day = days.find((d) => (isEnd ? t > d && t <= addDays(d, 1) : t >= d && t < addDays(d, 1)));
+    return day === undefined ? [] : [{ t, top: ((t - day) / HOUR) * hourPx }];
+  });
 
   const flipLabel = flip === null ? '' : isDay ? (flip.dir < 0 ? tr("前一天") : tr("后一天")) : flip.dir < 0 ? tr("前一周") : tr("后一周");
   const flipArrow = flip?.axis === 'y' ? (flip.dir < 0 ? '↑' : '↓') : flip?.dir === -1 ? '←' : '→';
@@ -589,6 +607,11 @@ export function CalendarView({
               </span>
             ))}
           </div>
+          {edgeMarks.map((m) => (
+            <span key={`edge:${m.t}`} className="cal-edge" style={{ top: m.top }} aria-hidden="true">
+              <span className="cal-edge-time">{clockText(m.t)}</span>
+            </span>
+          ))}
           {days.map((day) => {
             const blocks = blocksByDay.get(day) ?? [];
             const dayEnd = addDays(day, 1);
@@ -709,7 +732,7 @@ export function CalendarView({
                       </span>
                     )}
                     {labelHere && (
-                      <span className="cal-drag-label">
+                      <span className={`cal-drag-label${labelBelow ? ' is-below' : ''}`}>
                         {spanText(recDrag.preview.start, recDrag.rec.state === 'running' && recDrag.mode === 'start' ? tr("现在") : recDrag.preview.end)} ·{' '}
                         {formatHm(recDrag.preview.end - recDrag.preview.start)}
                         {recDrag.clamped && ` · ${tr("不能晚于现在")}`}

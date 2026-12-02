@@ -111,6 +111,8 @@ example.com {
 
 首次打开时任选其一：**用一套常用活动 / Utiliser des activités courantes**（14 个常用活动）、**从 A Time Logger 2 导入 / Importer depuis A Time Logger 2**（选 `.ttbkp` 文件）、**从 GitHub 数据仓库恢复 / Restaurer depuis le dépôt GitHub**、**自己从头建 / Partir de zéro**。
 
+这几种都不需要 GitHub：没连数据仓库时就是**本机模式**，功能全部可用，数据只在这个浏览器里（IndexedDB，已申请持久存储）。侧栏徽标显示 **仅存本机 / Local uniquement**；设置里的同步一节显示持久存储状态、上次导出备份的时间和分步连接指南；有了记录后计时页会提醒连接同步或导出备份（可暂停提醒两周）。
+
 ### 连接 GitHub 数据仓库
 
 1. 建一个**私有**仓库（公开仓库会被拒绝）。可以和其他 app 共用，TimeEncre 只读写其中的数据目录（默认 `TimeEncre/`）。
@@ -155,6 +157,7 @@ example.com {
 | 记录 / Keep | IndexedDB → `TimeEncre/records/YYYY-MM.json`、`TimeEncre/keep.json` | ✅ |
 | 数据仓库、分支、目录、令牌 | IndexedDB，仅本设备 | ❌（也不进备份） |
 | 语言、时区、12 小时制 | `localStorage`，仅本设备 | ❌ |
+| 本机模式：上次导出备份时间、提醒暂停 | `localStorage`，仅本设备 | ❌ |
 | 番茄钟的运行状态、已经提醒过的事 | 仅本设备 | ❌ |
 
 ## 🔄 更新与维护

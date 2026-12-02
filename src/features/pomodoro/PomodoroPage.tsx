@@ -60,6 +60,11 @@ export function PomodoroPage() {
   const color = isWork ? linked?.color ?? 'var(--accent)' : 'var(--ok)';
   const nth = Math.min(pomo.done + (isWork ? 1 : 0), cfg.cyclesBeforeLong);
 
+  // 进行中（含暂停）时活动和时长锁定，改了会和正在走的这一段对不上；其余设置随时可改
+  const locked = pomo.status !== 'idle';
+  const lockCls = locked ? 'field is-locked' : 'field';
+  const lockMark = locked ? <span className="lock-mark" title={tr("进行中不能修改，重置后可改")}> 🔒</span> : null;
+
   const setCfg = (patch: Partial<typeof cfg>) => void updateSettings({ pomodoro: { ...cfg, ...patch } });
   const num = (v: string, min: number, max: number) => Math.min(max, Math.max(min, Math.round(Number(v) || min)));
 
@@ -155,9 +160,14 @@ export function PomodoroPage() {
 
         <section className="pomo-settings">
           <h2>{tr("设置")}</h2>
-          <label className="field">
-            <span className="field-label">{tr("专注时记录为")}</span>
-            <select value={cfg.linkedTypeId ?? ''} onChange={(e) => setCfg({ linkedTypeId: e.target.value || null })} disabled={pomo.status !== 'idle'}>
+          {locked && (
+            <p className="notice pomo-lock-note" role="status">
+              {tr("🔒 进行中：活动和时长已锁定，重置后才能改。其余设置随时生效，标签从下一段开始用。")}
+            </p>
+          )}
+          <label className={lockCls}>
+            <span className="field-label">{tr("专注时记录为")}{lockMark}</span>
+            <select value={cfg.linkedTypeId ?? ''} onChange={(e) => setCfg({ linkedTypeId: e.target.value || null })} disabled={locked}>
               <option value="">{tr("不记录")}</option>
               {types.map((t) => (
                 <option key={t.id} value={t.id}>
@@ -167,9 +177,9 @@ export function PomodoroPage() {
             </select>
           </label>
           <TagPicker value={linkedTags(cfg)} onChange={(ids) => setCfg({ linkedTagIds: ids })} />
-          <label className="field">
-            <span className="field-label">{tr("休息时记录为")}</span>
-            <select value={cfg.breakTypeId ?? ''} onChange={(e) => setCfg({ breakTypeId: e.target.value || null })} disabled={pomo.status !== 'idle'}>
+          <label className={lockCls}>
+            <span className="field-label">{tr("休息时记录为")}{lockMark}</span>
+            <select value={cfg.breakTypeId ?? ''} onChange={(e) => setCfg({ breakTypeId: e.target.value || null })} disabled={locked}>
               <option value="">{tr("不记录")}</option>
               {types.map((t) => (
                 <option key={t.id} value={t.id}>
@@ -190,15 +200,15 @@ export function PomodoroPage() {
                 ['cyclesBeforeLong', tr("几个番茄后长休"), 1, 12],
               ] as const
             ).map(([k, label, min, max]) => (
-              <label key={k} className="field">
-                <span className="field-label">{label}</span>
+              <label key={k} className={lockCls}>
+                <span className="field-label">{label}{lockMark}</span>
                 <input
                   type="number"
                   inputMode="numeric"
                   min={min}
                   max={max}
                   value={cfg[k]}
-                  disabled={pomo.status !== 'idle'}
+                  disabled={locked}
                   onChange={(e) => setCfg({ [k]: num(e.target.value, min, max) })}
                 />
               </label>

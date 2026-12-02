@@ -6,6 +6,7 @@ import { importAtl2 } from '../../io/atl2';
 import { downloadJson, readJsonFile } from '../../io/download';
 import { fileStamp } from '../../lib/time';
 import { SyncSection } from '../../sync/SyncSection';
+import { markExported } from '../../sync/local';
 import { NudgeSection } from './NudgeSection';
 import { LANGS, getLang, switchLang, tr, type Lang } from '../../i18n';
 import { AUTO, allZones, deviceZone, getHour12, getZonePref, offsetLabel, switchHour12, switchZone } from '../../lib/zone';
@@ -27,6 +28,18 @@ export function SettingsPage() {
   useEffect(() => {
     navigator.storage?.persisted?.().then(setPersisted).catch(() => setPersisted(null));
   }, []);
+
+  // 从“仅存本机”徽章或提示条过来（#/settings?s=sync）：直接滚到同步那一节
+  const loaded = !!settings;
+  useEffect(() => {
+    if (!loaded) return;
+    const go = () => {
+      if (/[?&]s=sync\b/.test(location.hash)) document.getElementById('sync')?.scrollIntoView({ block: 'start' });
+    };
+    go();
+    window.addEventListener('hashchange', go);
+    return () => window.removeEventListener('hashchange', go);
+  }, [loaded]);
 
   if (!settings) return null;
 
@@ -165,6 +178,7 @@ export function SettingsPage() {
             onClick={() =>
               void run(async () => {
                 downloadJson(await exportBundle(), `timeencre-${fileStamp(Date.now())}.json`);
+                markExported();
                 return tr("已导出备份文件。");
               })
             }

@@ -111,6 +111,8 @@ UI labels below are given as 中文 / Français.
 
 On first launch pick one of: **用一套常用活动 / Utiliser des activités courantes** (14 common activities), **从 A Time Logger 2 导入 / Importer depuis A Time Logger 2** (a `.ttbkp` file), **从 GitHub 数据仓库恢复 / Restaurer depuis le dépôt GitHub**, or **自己从头建 / Partir de zéro**.
 
+None of these needs GitHub: without a data repo the app runs in **local mode** — everything works, data stays in this browser (IndexedDB, persistent storage requested). The sidebar badge reads **仅存本机 / Local uniquement**, the sync section in settings shows persistent-storage status, the last backup export and a step-by-step connect guide, and once there are records the timer page reminds you to sync or export (snooze: two weeks).
+
 ### Connect your GitHub data repo
 
 1. Create a **private** repo (public ones are refused). It can be shared with other apps; TimeEncre only touches its data directory (default `TimeEncre/`).
@@ -155,6 +157,7 @@ No environment variables or config files. Everything is set in the app:
 | Records / Keep | IndexedDB → `TimeEncre/records/YYYY-MM.json`, `TimeEncre/keep.json` | ✅ |
 | Data repo, branch, directory, token | IndexedDB, this device only | ❌ (not in backups either) |
 | Language, time zone, 12-hour clock | `localStorage`, this device only | ❌ |
+| Local mode: last backup export, reminder snooze | `localStorage`, this device only | ❌ |
 | Pomodoro running state, reminders already shown | this device only | ❌ |
 
 ## 🔄 Update & Maintenance

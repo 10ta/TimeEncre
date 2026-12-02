@@ -2414,6 +2414,27 @@ kbd {
   margin-bottom: 1rem;
 }
 
+/* 进行中锁定的设置项：变暗、禁用光标，标签旁带 🔒，和随时可改的项一眼分开 */
+.field.is-locked select,
+.field.is-locked input {
+  opacity: 0.45;
+  cursor: not-allowed;
+  border-style: dashed;
+}
+
+.field.is-locked .field-label {
+  color: var(--muted);
+}
+
+.lock-mark {
+  font-size: 0.8em;
+}
+
+.pomo-lock-note {
+  margin: 0 0 1rem;
+  font-size: 0.85rem;
+}
+
 .pomo-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -3288,6 +3309,38 @@ body.has-dock .floating-sheet-wrap {
 .cal-select .cal-drag-label {
   bottom: auto;
   top: calc(100% + 6px);
+}
+
+.cal-drag-label.is-below {
+  bottom: auto;
+  top: calc(100% + 6px);
+}
+
+/* 拖动时正在动的那条边：横贯整个网格的参考线 + 时间轴上的精确时刻 */
+.cal-edge {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 0;
+  border-top: 1px dashed var(--accent);
+  z-index: 5;
+  pointer-events: none;
+}
+
+.cal-edge-time {
+  position: absolute;
+  left: 0;
+  width: calc(var(--gutter) - 2px);
+  top: 0;
+  transform: translateY(-50%);
+  padding: 0.1rem 0;
+  border-radius: 4px;
+  background: var(--accent);
+  color: var(--paper);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 
 .cal-hint {
@@ -4457,4 +4510,24 @@ select.inline-select {
   align-items: center;
   gap: 0.4rem;
   margin-bottom: 0.4rem;
+}
+
+/* 本机模式：计时页提醒条、同步说明里的连接步骤 */
+.local-hint {
+  margin: 0 0 1rem;
+}
+
+.sync-guide {
+  margin: 0 0 1rem;
+}
+
+.sync-guide summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.sync-guide ol {
+  margin: 0.5rem 0 0;
+  padding-left: 1.4rem;
+  line-height: 1.6;
 }
