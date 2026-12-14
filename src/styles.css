@@ -2937,10 +2937,15 @@ body.has-dock .floating-sheet-wrap {
   border: 1px solid var(--line);
   border-radius: var(--r-md);
   background: var(--surface);
-  overflow: hidden;
+  /* clip 而不是 hidden：照样裁圆角，但不挡表头吸顶 */
+  overflow: clip;
 }
 
+/* 日历整张铺开、跟着页面滚，周视图的日期表头吸顶 */
 .cal-head {
+  position: sticky;
+  top: 0;
+  z-index: 7;
   display: grid;
   grid-template-columns: var(--gutter) repeat(7, minmax(0, 1fr));
   border-bottom: 1px solid var(--line);
@@ -2962,13 +2967,6 @@ body.has-dock .floating-sheet-wrap {
 
 .cal-day-label.is-today strong {
   color: var(--accent);
-}
-
-.cal-scroll {
-  max-height: calc(100dvh - 17rem);
-  min-height: 22rem;
-  overflow-y: auto;
-  overscroll-behavior: contain;
 }
 
 .cal-grid {
@@ -3115,9 +3113,6 @@ body.has-dock .floating-sheet-wrap {
   .cal.is-week {
     overflow-x: auto;
   }
-  .cal-scroll {
-    max-height: calc(100dvh - 19rem);
-  }
 }
 
 /* 12 小时制的刻度（“上午10时” / “10 AM”）更长 */
@@ -3206,10 +3201,6 @@ body.has-dock .floating-sheet-wrap {
 .cal.is-dragging,
 .cal.is-dragging * {
   cursor: grabbing !important;
-}
-
-.cal.is-dragging .cal-scroll {
-  overscroll-behavior: none;
 }
 
 .cal-handle {

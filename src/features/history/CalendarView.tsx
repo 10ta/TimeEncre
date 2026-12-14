@@ -221,20 +221,6 @@ export function CalendarView({
   const latest = useRef({ days, canNext, onFlip, isDay });
   latest.current = { days, canNext, onFlip, isDay };
 
-  // 打开时滚动到合适的位置：包含今天就停在“现在”前 3 小时，否则停在当天第一条记录前 1 小时
-  const firstHour = useMemo(() => {
-    if (days.includes(today)) return Math.max(0, (now - today) / HOUR - 3);
-    let first = 24;
-    for (const d of days) for (const s of segsByDay.get(d) ?? []) first = Math.min(first, (s.start - d) / HOUR);
-    return first === 24 ? 7 : Math.max(0, first - 1);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [days.join(',')]);
-  useEffect(() => {
-    // 拖动中翻页时不要跳回去
-    if (dragRef.current) return;
-    scrollRef.current?.scrollTo({ top: firstHour * hourPx });
-  }, [firstHour, hourPx]);
-
   const blocksByDay = useMemo(() => {
     const m = new Map<number, Block[]>();
     for (const d of days) m.set(d, layout((segsByDay.get(d) ?? []).flatMap((s) => blockItems(s, now))));
@@ -410,9 +396,10 @@ export function CalendarView({
         else if (lp.x > last.right - 10) hit = { dir: 1, axis: 'x' };
       }
       if (!hit && isDay) {
+        // 日历整张铺在页面里：网格顶 / 底已经露出来，才算“滚到头”
         const r = sc.getBoundingClientRect();
-        if (lp.y < r.top + FLIP_ZONE_PX && sc.scrollTop <= 0) hit = { dir: -1, axis: 'y' };
-        else if (lp.y > r.bottom - FLIP_ZONE_PX && sc.scrollTop >= sc.scrollHeight - sc.clientHeight - 1) hit = { dir: 1, axis: 'y' };
+        if (r.top >= -1 && lp.y < r.top + FLIP_ZONE_PX) hit = { dir: -1, axis: 'y' };
+        else if (r.bottom <= window.innerHeight + 1 && lp.y > r.bottom - FLIP_ZONE_PX) hit = { dir: 1, axis: 'y' };
       }
       return hit?.dir === 1 && !canNext ? null : hit;
     };
@@ -430,20 +417,23 @@ export function CalendarView({
       const sc = scrollRef.current;
       const lp = lastPointer.current;
       if (sc && lp) {
+        // 日历不再自己滚动，自动滚动的是整个页面：只在网格还有一截藏在屏幕外的那一侧滚
         const r = sc.getBoundingClientRect();
+        const visTop = Math.max(r.top, 0);
+        const visBottom = Math.min(r.bottom, window.innerHeight);
         // 朝边缘拖进区域才滚，越靠边越快；按下的位置本身就靠边时，区域缩小到“比起点更靠边”
         const y0 = pendingRef.current?.y0 ?? lp.y;
-        const topZone = Math.min(AUTOSCROLL_ZONE_PX, y0 - r.top - 12);
-        const bottomZone = Math.min(AUTOSCROLL_ZONE_PX, r.bottom - y0 - 12);
-        const dTop = lp.y - r.top;
-        const dBottom = r.bottom - lp.y;
+        const topZone = r.top < 0 ? Math.min(AUTOSCROLL_ZONE_PX, y0 - visTop - 12) : 0;
+        const bottomZone = r.bottom > window.innerHeight ? Math.min(AUTOSCROLL_ZONE_PX, visBottom - y0 - 12) : 0;
+        const dTop = lp.y - visTop;
+        const dBottom = visBottom - lp.y;
         const speed = (depth: number, zone: number) => Math.ceil(Math.min(1, depth / zone) * 10);
         const dy =
           topZone > 0 && dTop < topZone ? -speed(topZone - dTop, topZone) : bottomZone > 0 && dBottom < bottomZone ? speed(bottomZone - dBottom, bottomZone) : 0;
         if (dy) {
-          const before = sc.scrollTop;
-          sc.scrollTop += dy;
-          if (sc.scrollTop !== before) update();
+          const before = window.scrollY;
+          window.scrollBy(0, dy);
+          if (window.scrollY !== before) update();
         }
 
         const zone = flipZone(sc, lp);
@@ -459,7 +449,10 @@ export function CalendarView({
         } else if (t - flipRef.current.since >= FLIP_HOLD_MS) {
           latest.current.onFlip(zone.dir);
           // 日视图从上下边缘翻到后一天从 0 点接着拖，翻到前一天从 24 点接着拖；左右翻页保持当前时刻
-          if (latest.current.isDay && zone.axis === 'y') sc.scrollTop = zone.dir === 1 ? 0 : sc.scrollHeight;
+          if (latest.current.isDay && zone.axis === 'y') {
+            const g = sc.getBoundingClientRect();
+            window.scrollBy(0, zone.dir === 1 ? g.top : g.bottom - window.innerHeight);
+          }
           // 继续停着就再翻；重新计时，动画也重新开始
           flipRef.current = null;
           setFlip(null);
